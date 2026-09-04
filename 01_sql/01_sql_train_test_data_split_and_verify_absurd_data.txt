@@ -1,0 +1,152 @@
+0_train_test_data_split_and_verify_absurd_data 
+
+=====================================
+- 2003 이후 완공 매물 데이터 개수 
+with base_df as (
+
+select 
+lotfrontage, lotarea, masvnrarea, bsmtunfsf, totalbsmtsf, `1stflrsf`, 
+`2ndflrsf`, lowqualfinsf, grlivarea, wooddecksf, openporchsf, enclosedporch,
+`3ssnporch`, screenporch, poolarea, miscval, garagearea, bsmtfullbath, bsmthalfbath, 
+fullbath, halfbath, bedroomabvgr, kitchenabvgr, totrmsabvgrd, fireplaces, garagecars,
+overallqual, overallcond, mszoning, alley, neighborhood, condition1, condition2, 
+bldgtype, housestyle, roofstyle, roofmatl, exterior1st, exterior2nd, masvnrtype, heating,
+centralair, garagetype, miscfeature, yearbuilt, yearremodadd, utilities, exterqual, 
+bsmtqual, bsmtfintype1, bsmtfintype2, heatingqc, electrical, kitchenqual, fireplacequ,
+garagefinish, garagequal, poolqc, fence, saleprice
+
+from `house-pricing-495604.house_pricing.house_raw`)
+
+select 
+count(case when yearbuilt > 2003 then 1 end)
+from base_df
+# 2003년 이후 지어진 집 매물들이 전체 1460개 중, 276개 (전체대비 약 19%)
+
+=====================================
+- trian 데이터 형성 (2003년 전 지어진 집 매물들)
+
+drop table if exists `house-pricing-495604.house_pricing.house_train`; 
+
+create table `house-pricing-495604.house_pricing.house_train` as 
+with base_df as (
+
+select 
+lotfrontage, lotarea, masvnrarea, bsmtunfsf, totalbsmtsf, `1stflrsf`, 
+`2ndflrsf`, lowqualfinsf, grlivarea, wooddecksf, openporchsf, enclosedporch,
+`3ssnporch`, screenporch, poolarea, miscval, garagearea, bsmtfullbath, bsmthalfbath, 
+fullbath, halfbath, bedroomabvgr, kitchenabvgr, totrmsabvgrd, fireplaces, garagecars,
+overallqual, overallcond, mszoning, alley, neighborhood, condition1, condition2, 
+bldgtype, housestyle, roofstyle, roofmatl, exterior1st, exterior2nd, masvnrtype, heating,
+centralair, garagetype, miscfeature, yearbuilt, yearremodadd, utilities, exterqual, 
+bsmtqual, bsmtfintype1, bsmtfintype2, heatingqc, electrical, kitchenqual, fireplacequ,
+garagefinish, garagequal, poolqc, fence, saleprice
+
+from `house-pricing-495604.house_pricing.house_raw`)
+
+select 
+*
+from base_df
+where yearbuilt <= 2003 
+
+=====================================
+- test 데이터 형성 (2003년 이후 지어진 집 매물들)
+drop table if exists `house-pricing-495604.house_pricing.house_test`;
+
+create table `house-pricing-495604.house_pricing.house_test` as 
+with base_df as (
+
+select 
+lotfrontage, lotarea, masvnrarea, bsmtunfsf, totalbsmtsf, `1stflrsf`, 
+`2ndflrsf`, lowqualfinsf, grlivarea, wooddecksf, openporchsf, enclosedporch,
+`3ssnporch`, screenporch, poolarea, miscval, garagearea, bsmtfullbath, bsmthalfbath, 
+fullbath, halfbath, bedroomabvgr, kitchenabvgr, totrmsabvgrd, fireplaces, garagecars,
+overallqual, overallcond, mszoning, alley, neighborhood, condition1, condition2, 
+bldgtype, housestyle, roofstyle, roofmatl, exterior1st, exterior2nd, masvnrtype, heating,
+centralair, garagetype, miscfeature, yearbuilt, yearremodadd, utilities, exterqual, 
+bsmtqual, bsmtfintype1, bsmtfintype2, heatingqc, electrical, kitchenqual, fireplacequ,
+garagefinish, garagequal, poolqc, fence, saleprice
+
+from `house-pricing-495604.house_pricing.house_raw`)
+
+select 
+*
+from base_df
+where yearbuilt > 2003 
+
+
+=====================================
+- 지하실이 없는데 지하실 퀄리티 등급이 새겨져 있는가? 
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where (BsmtQual is null and totalbsmtsf > 0)
+or (TotalBsmtSF = 0 and BsmtQual in ('Ex', 'Gd', 'TA', 'Fa', 'Po'));
+# 없음 
+
+=====================================
+- 지하실 미완성 공간이 지하실 전체 면적보다 큰 경우가 있는가? 
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where bsmtunfsf >= totalbsmtsf
+# 지하실 공간은 있지만 전체 미완성인 매물 데이터가 349개 
+
+
+=====================================
+- 지하실이 없는데 지하실 욕실이 있는 데이터가 있는가? 
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where TotalBsmtSF = 0 and (BsmtHalfBath > 0 or BsmtFullBath > 0);
+# 없음 
+
+=====================================
+- 차고가 없는데 주차가능한 차 개수가 적혀있는 데이터가 있는가?
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where (GarageArea = 0 and GarageCars > 0)
+or
+(GarageArea > 0 and GarageCars = 0)
+# 없음 
+
+=====================================
+- 차고가 없는데 차고관련 등급이 새겨져 있는가? 
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where (GarageArea = 0 and GarageCars = 0) and 
+(GarageQual in ('Ex', 'Gd', 'TA', 'Fa', 'Po') or GarageFinish in ('Ex', 'Gd', 'TA', 'Fa', 'Po') or GarageType in ('Ex', 'Gd', 'TA', 'Fa', 'Po'))
+# 없음 
+
+=====================================
+- 불난로가 없는데 불난로 관련 등급이 새겨져 있는가?
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where Fireplaces = 0 and FireplaceQu in ('Ex', 'Gd', 'TA', 'Fa', 'Po')
+
+
+=====================================
+- 수영장이 없는데 수영장 퀄리티 등급이 새겨져 있는가?
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where PoolArea  = 0 and PoolQC in ('Ex', 'Gd', 'TA', 'Fa', 'Po')
+# 없음
+
+=====================================
+- 1층 면적 + 2층 면적 + 미완성 면적보다 땅 면적이 작거나 같은 데이터가 있는가? 
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where `1stFlrSF` + `2ndFlrSF` + lowqualfinsf > GrLivArea
+# 없음 
+
+=====================================
+- 집이 지어진 날짜보다 리모델링 날짜가 더 빠른 경우가 있는가?
+select
+*
+from `house-pricing-495604.house_pricing.house_train`
+where YearRemodAdd < YearBuilt
+# 없음
